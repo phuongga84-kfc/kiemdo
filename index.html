@@ -1,0 +1,869 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Hệ Thống Kiểm Kho Tối Ưu V3.1</title>
+    <style>
+      :root {
+        --primary: #0284c7;
+        --primary-dark: #0369a1;
+        --bg: #f8fafc;
+        --border: #e2e8f0;
+        --text: #1e293b;
+      }
+      * {
+        box-sizing: border-box;
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+          Arial, sans-serif;
+      }
+      body {
+        background-color: var(--bg);
+        margin: 0;
+        padding: 0;
+        color: var(--text);
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .header {
+        background: linear-gradient(135deg, #0f172a, #1e293b);
+        color: white;
+        padding: 15px;
+        text-align: center;
+        font-size: 18px;
+        font-weight: bold;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+
+      .tabs {
+        display: flex;
+        background: white;
+        border-bottom: 1px solid var(--border);
+        position: sticky;
+        top: 53px;
+        z-index: 99;
+      }
+      .tab-btn {
+        flex: 1;
+        padding: 14px;
+        background: none;
+        border: none;
+        font-size: 15px;
+        font-weight: 600;
+        color: #64748b;
+        cursor: pointer;
+        text-align: center;
+        border-bottom: 3px solid transparent;
+      }
+      .tab-btn.active {
+        color: var(--primary);
+        border-bottom-color: var(--primary);
+        background: #f0f9ff;
+      }
+
+      .container {
+        max-width: 600px;
+        margin: 0 auto;
+        padding: 12px;
+        padding-bottom: 80px;
+      }
+      .tab-content {
+        display: none;
+      }
+      .tab-content.active {
+        display: block;
+      }
+
+      .search-box,
+      .add-form {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .search-box input,
+      .add-form input,
+      .add-form select {
+        flex: 1;
+        padding: 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font-size: 15px;
+        background: white;
+      }
+      .add-form button {
+        background: var(--primary);
+        color: white;
+        border: none;
+        padding: 0 16px;
+        border-radius: 8px;
+        font-weight: bold;
+        font-size: 15px;
+      }
+
+      .grid-header {
+        display: grid;
+        grid-template-columns: 2.2fr 1.1fr 1.1fr 1fr;
+        gap: 6px;
+        padding: 8px;
+        font-size: 13px;
+        font-weight: bold;
+        color: #64748b;
+        text-align: center;
+      }
+
+      .check-row {
+        display: grid;
+        grid-template-columns: 2.2fr 1.1fr 1.1fr 1fr;
+        gap: 6px;
+        align-items: center;
+        background: white;
+        padding: 10px 8px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        margin-bottom: 8px;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+      }
+      .p-name {
+        font-weight: 600;
+        font-size: 14px;
+        word-break: break-word;
+        color: #0f172a;
+      }
+      .p-spec {
+        font-size: 11px;
+        color: #475569;
+        font-weight: normal;
+        margin-top: 2px;
+        background: #f1f5f9;
+        display: inline-block;
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      .p-spec.gram-type {
+        color: #0369a1;
+        background: #e0f2fe;
+      }
+
+      .input-group {
+        position: relative;
+        width: 100%;
+      }
+      .check-row input {
+        width: 100%;
+        padding: 10px 4px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        font-size: 15px;
+        text-align: center;
+        font-weight: 500;
+      }
+      .input-hint {
+        font-size: 9px;
+        color: #94a3b8;
+        text-align: center;
+        margin-top: 2px;
+        font-weight: bold;
+        text-transform: uppercase;
+      }
+
+      .p-total {
+        font-weight: bold;
+        color: #b91c1c;
+        text-align: center;
+        font-size: 16px;
+      }
+
+      .manage-row {
+        display: grid;
+        grid-template-columns: 1.8fr 0.9fr 0.9fr;
+        gap: 6px;
+        align-items: center;
+        background: white;
+        padding: 10px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        margin-bottom: 8px;
+      }
+      .manage-row input {
+        width: 100%;
+        padding: 10px 6px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        font-size: 14px;
+      }
+      .manage-controls {
+        display: flex;
+        gap: 4px;
+        justify-content: flex-end;
+      }
+      .btn-sort {
+        background: #f1f5f9;
+        border: 1px solid #cbd5e1;
+        padding: 8px 8px;
+        border-radius: 6px;
+        font-size: 12px;
+        cursor: pointer;
+        font-weight: bold;
+      }
+      .btn-del {
+        background: #fef2f2;
+        border: 1px solid #fca5a5;
+        color: #b91c1c;
+        padding: 8px 8px;
+        border-radius: 6px;
+        font-weight: bold;
+        cursor: pointer;
+        font-size: 12px;
+      }
+
+      .danger-zone {
+        margin-top: 30px;
+        text-align: center;
+        border-top: 1px dashed #cbd5e1;
+        padding-top: 20px;
+      }
+      .btn-danger {
+        background: #dc2626;
+        color: white;
+        border: none;
+        padding: 12px 20px;
+        border-radius: 8px;
+        font-weight: bold;
+        font-size: 14px;
+        cursor: pointer;
+        width: 100%;
+      }
+      .empty-msg {
+        text-align: center;
+        color: #94a3b8;
+        padding: 30px;
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">ỨNG DỤNG KIỂM KHO TỰ ĐỘNG V3.1</div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('kiemkho')">
+        📦 1. KIỂM KHO
+      </button>
+      <button class="tab-btn" onclick="switchTab('danhmuc')">
+        ⚙️ 2. DANH MỤC GỐC
+      </button>
+    </div>
+
+    <div class="container">
+      <div id="tab-kiemkho" class="tab-content active">
+        <div class="search-box">
+          <input
+            type="text"
+            id="searchBar"
+            placeholder="🔍 Nhập tên sản phẩm để tìm nhanh..."
+            oninput="renderCountingSheet()"
+          />
+        </div>
+
+        <div class="grid-header">
+          <div>Sản phẩm</div>
+          <div>Sỉ/Thùng</div>
+          <div>Lẻ/Cân dở</div>
+          <div>Tổng tồn</div>
+        </div>
+
+        <div id="countingList"></div>
+
+        <div class="danger-zone">
+          <button
+            class="btn-danger"
+            style="background: #eab308; color: #0f172a"
+            onclick="resetCounts()"
+          >
+            🔄 Xóa hết số lượng đã nhập (Giữ nguyên danh mục gốc)
+          </button>
+        </div>
+      </div>
+
+      <div id="tab-danhmuc" class="tab-content">
+        <h4 style="margin: 0 0 10px 0; color: #475569">
+          ➕ Thêm sản phẩm mới:
+        </h4>
+        <div
+          class="add-form"
+          style="
+            flex-direction: column;
+            gap: 6px;
+            background: white;
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+          "
+        >
+          <input
+            type="text"
+            id="newProdName"
+            placeholder="Tên món (VD: Sting xanh)"
+          />
+          <div style="display: flex; gap: 6px; width: 100%">
+            <input
+              type="text"
+              id="newProdBoxUnit"
+              placeholder="Đơn vị sỉ (VD: Thùng)"
+              style="flex: 1"
+            />
+            <input
+              type="number"
+              id="newProdFactorBox"
+              placeholder="Quy cách sỉ (VD: 24)"
+              style="flex: 1"
+            />
+          </div>
+          <div style="display: flex; gap: 6px; width: 100%">
+            <input
+              type="text"
+              id="newProdLooseUnit"
+              placeholder="Đơn vị lẻ (VD: Chai)"
+              style="flex: 1"
+            />
+            <input
+              type="number"
+              id="newProdFactorServing"
+              placeholder="Số gam/Suất (Đếm cái điền 1)"
+              value="1"
+              style="flex: 1"
+            />
+          </div>
+          <button
+            onclick="addNewProduct()"
+            style="padding: 12px; margin-top: 4px"
+          >
+            ➕ Thêm vào danh mục gốc
+          </button>
+        </div>
+
+        <div
+          class="grid-header"
+          style="grid-template-columns: 1.8fr 0.9fr 0.9fr; margin-top: 15px"
+        >
+          <div>Tên Sản Phẩm</div>
+          <div>Quy cách Sỉ</div>
+          <div style="text-align: right; padding-right: 5px">Thao tác</div>
+        </div>
+
+        <div id="catalogList"></div>
+
+        <div class="danger-zone">
+          <button class="btn-danger" onclick="clearAllData()">
+            🚨 Xóa TẤT CẢ và Khôi phục danh sách 29 món gốc
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const initialCatalog = [
+        {
+          id: "1",
+          name: "Mì trộn",
+          boxUnit: "thùng",
+          looseUnit: "gói",
+          factorBox: 30,
+          factorServing: 1,
+        },
+        {
+          id: "2",
+          name: "Mì hảo hảo",
+          boxUnit: "thùng",
+          looseUnit: "gói",
+          factorBox: 20,
+          factorServing: 1,
+        },
+        {
+          id: "3",
+          name: "Mì xào",
+          boxUnit: "thùng",
+          looseUnit: "gói",
+          factorBox: 100,
+          factorServing: 1,
+        },
+        {
+          id: "4",
+          name: "Cozy Đào sả",
+          boxUnit: "thùng",
+          looseUnit: "chai",
+          factorBox: 24,
+          factorServing: 1,
+        },
+        {
+          id: "5",
+          name: "Cozy Tắc mật ong",
+          boxUnit: "thùng",
+          looseUnit: "chai",
+          factorBox: 24,
+          factorServing: 1,
+        },
+        {
+          id: "6",
+          name: "Cozy Vải",
+          boxUnit: "thùng",
+          looseUnit: "chai",
+          factorBox: 24,
+          factorServing: 1,
+        },
+        {
+          id: "7",
+          name: "Cozy ổi hồng",
+          boxUnit: "thùng",
+          looseUnit: "chai",
+          factorBox: 24,
+          factorServing: 1,
+        },
+        {
+          id: "8",
+          name: "Ô Long",
+          boxUnit: "thùng",
+          looseUnit: "chai",
+          factorBox: 24,
+          factorServing: 1,
+        },
+        {
+          id: "9",
+          name: "Ô Long xanh",
+          boxUnit: "thùng",
+          looseUnit: "chai",
+          factorBox: 24,
+          factorServing: 1,
+        },
+        {
+          id: "10",
+          name: "Bồn tử",
+          boxUnit: "thùng",
+          looseUnit: "chai",
+          factorBox: 24,
+          factorServing: 1,
+        },
+        {
+          id: "11",
+          name: "Pepsi chanh",
+          boxUnit: "thùng",
+          looseUnit: "chai",
+          factorBox: 24,
+          factorServing: 1,
+        },
+        {
+          id: "12",
+          name: "Revie",
+          boxUnit: "thùng",
+          looseUnit: "chai",
+          factorBox: 24,
+          factorServing: 1,
+        },
+        {
+          id: "13",
+          name: "Rock",
+          boxUnit: "thùng",
+          looseUnit: "chai",
+          factorBox: 24,
+          factorServing: 1,
+        },
+        {
+          id: "14",
+          name: "Nước lọc",
+          boxUnit: "thùng",
+          looseUnit: "chai",
+          factorBox: 28,
+          factorServing: 1,
+        },
+        {
+          id: "15",
+          name: "Sting đỏ",
+          boxUnit: "thùng",
+          looseUnit: "chai",
+          factorBox: 24,
+          factorServing: 1,
+        },
+        {
+          id: "16",
+          name: "Sting vàng",
+          boxUnit: "thùng",
+          looseUnit: "chai",
+          factorBox: 24,
+          factorServing: 1,
+        },
+        {
+          id: "17",
+          name: "Trứng",
+          boxUnit: "lô",
+          looseUnit: "quả",
+          factorBox: 30,
+          factorServing: 1,
+        },
+        {
+          id: "18",
+          name: "Bò",
+          boxUnit: "túi",
+          looseUnit: "xuất",
+          factorBox: 20,
+          factorServing: 1,
+        },
+        {
+          id: "19",
+          name: "Bò viên",
+          boxUnit: "gói",
+          looseUnit: "xuất",
+          factorBox: 3.5,
+          factorServing: 1,
+        },
+        {
+          id: "20",
+          name: "Bánh gà",
+          boxUnit: "gói",
+          looseUnit: "xuất",
+          factorBox: 2,
+          factorServing: 1,
+        },
+        {
+          id: "21",
+          name: "Gà xiên que",
+          boxUnit: "gói",
+          looseUnit: "xuất",
+          factorBox: 5.5,
+          factorServing: 1,
+        },
+        {
+          id: "22",
+          name: "Nem",
+          boxUnit: "túi",
+          looseUnit: "xuất",
+          factorBox: 10,
+          factorServing: 1,
+        },
+        {
+          id: "23",
+          name: "Viên hải sản",
+          boxUnit: "túi",
+          looseUnit: "xuất",
+          factorBox: 4,
+          factorServing: 1,
+        },
+        {
+          id: "24",
+          name: "Gà pop",
+          boxUnit: "túi",
+          looseUnit: "gam",
+          factorBox: 1000,
+          factorServing: 142,
+        },
+        {
+          id: "25",
+          name: "Khoai",
+          boxUnit: "túi",
+          looseUnit: "gam",
+          factorBox: 1000,
+          factorServing: 150,
+        },
+        {
+          id: "26",
+          name: "Xúc xích",
+          boxUnit: "gói",
+          looseUnit: "cái",
+          factorBox: 10,
+          factorServing: 1,
+        },
+        {
+          id: "27",
+          name: "7up",
+          boxUnit: "vỉ",
+          looseUnit: "gam",
+          factorBox: 12000,
+          factorServing: 300,
+        },
+        {
+          id: "28",
+          name: "Pepsi",
+          boxUnit: "vỉ",
+          looseUnit: "gam",
+          factorBox: 12000,
+          factorServing: 300,
+        },
+        {
+          id: "29",
+          name: "Nước cam",
+          boxUnit: "vỉ",
+          looseUnit: "gam",
+          factorBox: 9000,
+          factorServing: 300,
+        },
+      ];
+
+      let catalog = [];
+      let savedInputs = {};
+
+      function initApp() {
+        const localCatalog = localStorage.getItem("kho_catalog_v3");
+        const localInputs = localStorage.getItem("kho_inputs_v3");
+
+        if (localCatalog) {
+          catalog = JSON.parse(localCatalog);
+        } else {
+          catalog = [...initialCatalog];
+          localStorage.setItem("kho_catalog_v3", JSON.stringify(catalog));
+        }
+
+        savedInputs = localInputs ? JSON.parse(localInputs) : {};
+
+        renderCountingSheet();
+        renderCatalogSheet();
+      }
+
+      function switchTab(tabName) {
+        document
+          .querySelectorAll(".tab-btn")
+          .forEach((btn) => btn.classList.remove("active"));
+        document
+          .querySelectorAll(".tab-content")
+          .forEach((content) => content.classList.remove("active"));
+
+        event.currentTarget.classList.add("active");
+        document.getElementById("tab-" + tabName).classList.add("active");
+
+        if (tabName === "kiemkho") renderCountingSheet();
+      }
+
+      function evalExpression(exp) {
+        if (!exp || exp.toString().trim() === "") return 0;
+        try {
+          let safeExp = exp
+            .toString()
+            .replace(/,/g, ".")
+            .replace(/[^0-9\+\-\*\/\.]/g, "");
+          if (!safeExp) return 0;
+          let res = Function('"use strict";return (' + safeExp + ")")();
+          return isNaN(res) ? 0 : res;
+        } catch (e) {
+          return 0;
+        }
+      }
+
+      // HIỂN THỊ KIỂM KHO CHÍNH (Đã tích hợp Enter nhảy ô)
+      function renderCountingSheet() {
+        const listDiv = document.getElementById("countingList");
+        listDiv.innerHTML = "";
+        const keyword = document
+          .getElementById("searchBar")
+          .value.toLowerCase()
+          .trim();
+
+        const filtered = catalog.filter((p) =>
+          p.name.toLowerCase().includes(keyword),
+        );
+
+        if (filtered.length === 0) {
+          listDiv.innerHTML =
+            '<div class="empty-msg">Không tìm thấy sản phẩm nào</div>';
+          return;
+        }
+
+        filtered.forEach((p) => {
+          const data = savedInputs[p.id] || { box: "", loose: "" };
+
+          const countBox = evalExpression(data.box);
+          const countLoose = evalExpression(data.loose);
+
+          let total = (countBox * p.factorBox + countLoose) / p.factorServing;
+          total = Math.round(total * 100) / 100;
+
+          const isGram = p.factorServing > 1;
+
+          const row = document.createElement("div");
+          row.className = "check-row";
+          row.innerHTML = `
+                <div>
+                    <div class="p-name">${p.name}</div>
+                    <div class="p-spec ${isGram ? "gram-type" : ""}">
+                        ${isGram ? `1 ${p.boxUnit}=${p.factorBox}g | Suất=${p.factorServing}g` : `1 ${p.boxUnit} = ${p.factorBox} lẻ`}
+                    </div>
+                </div>
+                <div class="input-group">
+                    <input type="text" inputmode="decimal" placeholder="0" value="${data.box}" 
+                           oninput="updateCount('${p.id}', 'box', this.value)"
+                           onkeydown="handleEnter(event)">
+                    <div class="input-hint">${p.boxUnit}</div>
+                </div>
+                <div class="input-group">
+                    <input type="text" inputmode="decimal" placeholder="0" value="${data.loose}" 
+                           oninput="updateCount('${p.id}', 'loose', this.value)"
+                           onkeydown="handleEnter(event)">
+                    <div class="input-hint">${p.looseUnit}</div>
+                </div>
+                <div class="p-total" id="total-${p.id}">${total}</div>
+            `;
+          listDiv.appendChild(row);
+        });
+      }
+
+      function updateCount(id, field, value) {
+        if (!savedInputs[id]) savedInputs[id] = { box: "", loose: "" };
+        savedInputs[id][field] = value;
+        localStorage.setItem("kho_inputs_v3", JSON.stringify(savedInputs));
+
+        const p = catalog.find((item) => item.id === id);
+        if (p) {
+          const countBox = evalExpression(savedInputs[id].box);
+          const countLoose = evalExpression(savedInputs[id].loose);
+          let total = (countBox * p.factorBox + countLoose) / p.factorServing;
+          total = Math.round(total * 100) / 100;
+          document.getElementById(`total-${id}`).innerText = total;
+        }
+      }
+
+      // HÀM XỬ LÝ NHẤN ENTER TỰ ĐỘNG DỊCH CHUYỂN Ô THÔNG MINH
+      function handleEnter(event) {
+        if (event.key === "Enter") {
+          event.preventDefault(); // Tránh lỗi cuộn trang ngoài ý muốn trên điện thoại
+
+          // Tìm tất cả ô nhập đang hiển thị trên màn hình hiện tại
+          const inputs = Array.from(
+            document.querySelectorAll("#countingList input"),
+          );
+          const currentIndex = inputs.indexOf(event.target);
+
+          // Nếu tìm thấy và chưa phải ô cuối cùng, tự nhảy sang ô kế tiếp
+          if (currentIndex !== -1 && currentIndex < inputs.length - 1) {
+            inputs[currentIndex + 1].focus();
+            inputs[currentIndex + 1].select(); // Tự động chọn (bôi đen) toàn bộ số để tiện gõ mới đè lên
+          }
+        }
+      }
+
+      // HIỂN THỊ DANH MỤC GỐC
+      function renderCatalogSheet() {
+        const listDiv = document.getElementById("catalogList");
+        listDiv.innerHTML = "";
+
+        catalog.forEach((p, idx) => {
+          const isGram = p.factorServing > 1;
+          const row = document.createElement("div");
+          row.className = "manage-row";
+          row.innerHTML = `
+                <div>
+                    <input type="text" value="${p.name}" onchange="updateCatalogItem('${p.id}', 'name', this.value)" style="font-weight:600;">
+                    <div style="font-size:11px; color:#64748b; margin-top:4px;">Đvị: ${p.boxUnit} / ${p.looseUnit}</div>
+                </div>
+                <div>
+                    <input type="number" value="${p.factorBox}" onchange="updateCatalogItem('${p.id}', 'factorBox', this.value)" style="text-align: center;">
+                    <div style="font-size:10px; color:#94a3b8; text-align:center; margin-top:4px;">${isGram ? "Tổng gam Sỉ" : "Số lượng"}</div>
+                </div>
+                <div class="manage-controls">
+                    <button class="btn-sort" onclick="moveItem(${idx}, -1)" ${idx === 0 ? 'disabled style="opacity:0.2"' : ""}>▲</button>
+                    <button class="btn-sort" onclick="moveItem(${idx}, 1)" ${idx === catalog.length - 1 ? 'disabled style="opacity:0.2"' : ""}>▼</button>
+                    <button class="btn-del" onclick="deleteCatalogItem('${p.id}', '${p.name}')">Xóa</button>
+                </div>
+            `;
+          listDiv.appendChild(row);
+        });
+      }
+
+      function updateCatalogItem(id, field, value) {
+        const item = catalog.find((p) => p.id === id);
+        if (item) {
+          if (field === "factorBox" || field === "factorServing") {
+            item[field] = parseFloat(value) || 1;
+          } else {
+            item[field] = value.trim();
+          }
+          localStorage.setItem("kho_catalog_v3", JSON.stringify(catalog));
+        }
+      }
+
+      function addNewProduct() {
+        const name = document.getElementById("newProdName").value.trim();
+        const boxUnit =
+          document.getElementById("newProdBoxUnit").value.trim() || "Thùng";
+        const looseUnit =
+          document.getElementById("newProdLooseUnit").value.trim() || "Lẻ";
+        const factorBox =
+          parseFloat(document.getElementById("newProdFactorBox").value) || 1;
+        const factorServing =
+          parseFloat(document.getElementById("newProdFactorServing").value) ||
+          1;
+
+        if (!name) {
+          alert("Vui lòng điền tên sản phẩm!");
+          return;
+        }
+
+        catalog.unshift({
+          id: Date.now().toString(),
+          name: name,
+          boxUnit: boxUnit,
+          looseUnit: looseUnit,
+          factorBox: factorBox,
+          factorServing: factorServing,
+        });
+
+        localStorage.setItem("kho_catalog_v3", JSON.stringify(catalog));
+
+        document.getElementById("newProdName").value = "";
+        document.getElementById("newProdFactorBox").value = "";
+
+        renderCatalogSheet();
+        alert(`Đã thêm món "${name}" vào danh mục lưu trữ.`);
+      }
+
+      function moveItem(index, direction) {
+        const targetIndex = index + direction;
+        if (targetIndex >= 0 && targetIndex < catalog.length) {
+          [catalog[index], catalog[targetIndex]] = [
+            catalog[targetIndex],
+            catalog[index],
+          ];
+          localStorage.setItem("kho_catalog_v3", JSON.stringify(catalog));
+          renderCatalogSheet();
+        }
+      }
+
+      function deleteCatalogItem(id, name) {
+        if (confirm(`Xóa vĩnh viễn món "${name}" khỏi danh mục gốc?`)) {
+          catalog = catalog.filter((p) => p.id !== id);
+          if (savedInputs[id]) delete savedInputs[id];
+          localStorage.setItem("kho_catalog_v3", JSON.stringify(catalog));
+          localStorage.setItem("kho_inputs_v3", JSON.stringify(savedInputs));
+          renderCatalogSheet();
+        }
+      }
+
+      function resetCounts() {
+        if (
+          confirm(
+            "XÓA HẾT toàn bộ số lượng đang nhập của hôm nay để kiểm kho mới? (Quy cách danh mục gốc vẫn giữ nguyên)",
+          )
+        ) {
+          savedInputs = {};
+          localStorage.setItem("kho_inputs_v3", JSON.stringify(savedInputs));
+          renderCountingSheet();
+        }
+      }
+
+      function clearAllData() {
+        if (
+          confirm(
+            "Hành động này sẽ khôi phục lại danh sách 29 món nguyên bản ban đầu. Bạn có đồng ý không?",
+          )
+        ) {
+          localStorage.clear();
+          initApp();
+        }
+      }
+
+      initApp();
+    </script>
+  </body>
+</html>
